@@ -9,11 +9,16 @@ import javax.swing.table.*;
 
 public class FramePenjual extends JFrame {
     private PesananDAO pesananDAO = new PesananDAO();
+    private ProdukDAO produkDAO = new ProdukDAO();
     private ArrayList<Pesanan> daftarAntrean = new ArrayList<>();
+    private ArrayList<Produk> daftarProduk = new ArrayList<>();
 
     private DefaultTableModel modelAntrean;
     private JTable tabelAntrean;
     private JLabel labelInfo;
+
+    private DefaultTableModel modelStok;
+    private JTable tabelStok;
 
     private PesananRefresh refresh;
 
@@ -36,6 +41,12 @@ public class FramePenjual extends JFrame {
         tab.setFont(Tema.TEBAL);
         tab.setBorder(BorderFactory.createEmptyBorder(10, 14, 14, 14));
         tab.addTab("Antrean Pesanan", buatTabAntrean());
+        tab.addTab("Stok Menu", buatTabStok());
+        tab.addChangeListener(e -> {
+            if (tab.getSelectedIndex() == 1) {
+                muatStok();
+            }
+        });
         isi.add(tab, BorderLayout.CENTER);
         setContentPane(isi);
 
@@ -220,4 +231,106 @@ public class FramePenjual extends JFrame {
                 + "   |   Pesanan aktif: " + daftar.size() + "   |   Tunai belum bayar: " + belumBayar);
     }
 
+    private JPanel buatTabStok() {
+        JPanel tabStok = new JPanel(new BorderLayout());
+        tabStok.setBackground(Tema.LATAR);
+        tabStok.setBorder(BorderFactory.createEmptyBorder(12, 4, 4, 4));
+
+        TemaPanel kartu = new TemaPanel(new BorderLayout(0, 10));
+        kartu.add(Tema.label("Stok Menu Hari Ini", Tema.SUBJUDUL, Tema.TEKS), BorderLayout.NORTH);
+
+        modelStok = new DefaultTableModel(new String[] {"ID", "Menu", "Kategori", "Stok", "Status"}, 0);
+        tabelStok = new JTable(modelStok);
+        Tema.gayaTabel(tabelStok);
+        Tema.sembunyikanKolom(tabelStok, 0);
+        tabelStok.getColumnModel().getColumn(0).setPreferredWidth(280);
+        kartu.add(Tema.gulir(tabelStok), BorderLayout.CENTER);
+
+        TemaTombol tombolUbah = new TemaTombol("Ubah Stok");
+        TemaTombol tombolHabis = new TemaTombol("Tandai Habis", Tema.BAHAYA);
+        tombolUbah.addActionListener(e -> ubahStok());
+        tombolHabis.addActionListener(e -> tandaiHabis());
+        JPanel aksi = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        aksi.setOpaque(false);
+        aksi.add(tombolUbah);
+        aksi.add(tombolHabis);
+        kartu.add(aksi, BorderLayout.SOUTH);
+
+        tabStok.add(kartu, BorderLayout.CENTER);
+        return tabStok;
+    }
+
+    private void muatStok() {
+        try {
+            daftarProduk = produkDAO.ambilSemua(true);
+            int idDipilih = Tema.idTerpilih(tabelStok);
+            modelStok.setRowCount(0);
+            for (Produk p : daftarProduk) {
+                String status = "Tersedia";
+                if (p.getStok() == 0) {
+                    status = "Habis";
+                }
+                modelStok.addRow(new Object[] {p.getId(), p.getNama(), p.getKategori(), p.getStok(), status});
+            }
+            Tema.pilihUlang(tabelStok, idDipilih);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat stok: " + e.getMessage());
+        }
+    }
+
+    private Produk produkTerpilih() {
+        int id = Tema.idTerpilih(tabelStok);
+        if (id == -1) {
+            JOptionPane.showMessageDialog(this, "Pilih menu di tabel terlebih dahulu.");
+            return null;
+        }
+        for (Produk p : daftarProduk) {
+            if (p.getId() == id) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private void ubahStok() {
+        Produk p = produkTerpilih();
+        if (p == null) {
+            return;
+        }
+        String isian = JOptionPane.showInputDialog(this, "Stok baru untuk " + p.getNama() + ":", p.getStok());
+        if (isian == null) {
+            return;
+        }
+        try {
+            int stok = Integer.parseInt(isian.trim());
+            if (stok < 0) {
+                JOptionPane.showMessageDialog(this, "Stok tidak boleh negatif.");
+                return;
+            }
+            produkDAO.ubahStok(p.getId(), stok);
+            muatStok();
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Stok harus berupa angka bulat.");
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal: " + e.getMessage());
+        }
+    }
+
+    private void tandaiHabis() {
+        Produk p = produkTerpilih();
+        if (p == null) {
+            return;
+        }
+        int jawab = JOptionPane.showConfirmDialog(this, p.getNama() + " habis? Menu ini tidak bisa dipesan sampai stoknya diisi lagi.",
+                "Tandai Habis", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (jawab != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            produkDAO.ubahStok(p.getId(), 0);
+            muatStok();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal: " + e.getMessage());
+        }
+    }
 }
