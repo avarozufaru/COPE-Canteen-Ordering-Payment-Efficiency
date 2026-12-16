@@ -22,7 +22,6 @@ public class PembayaranQris implements Pembayaran {
 
     @Override
     public String getPetunjuk() {
-        return "Pindai kode di atas dengan aplikasi e-wallet atau m-banking,<br>"
-                + "bayar sesuai total, lalu tekan <b>Sudah Bayar</b>.";
+        return "Pindai kode di atas dengan aplikasi e-wallet atau m-banking,<br>" + "bayar sesuai total, lalu tekan <b>Sudah Bayar</b>.";
     }
 }
