@@ -1,11 +1,14 @@
 import java.awt.*;
 import java.sql.SQLException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import javax.swing.*;
 import javax.swing.table.*;
 
 public class FrameAdmin extends JFrame {
     private ProdukDAO produkDAO = new ProdukDAO();
+    private PesananDAO pesananDAO = new PesananDAO();
     private ArrayList<Produk> daftarProduk = new ArrayList<>();
 
     private DefaultTableModel modelProduk;
@@ -17,6 +20,13 @@ public class FrameAdmin extends JFrame {
     private TemaTombol tombolAktif;
     private TemaTombol tombolHapus;
     private int idDipilih = -1;
+
+    private JTextField fieldPeriode;
+    private JLabel labelTransaksi;
+    private JLabel labelPendapatan;
+    private JLabel labelTerlaris;
+    private DefaultTableModel modelRiwayat;
+    private DefaultTableModel modelLaporan;
 
     public FrameAdmin(PenggunaAdmin admin) {
         super("COPE - Admin");
@@ -37,6 +47,14 @@ public class FrameAdmin extends JFrame {
         tab.setFont(Tema.TEBAL);
         tab.setBorder(BorderFactory.createEmptyBorder(10, 14, 14, 14));
         tab.addTab("Kelola Menu", buatTabProduk());
+        tab.addTab("Laporan Penjualan", buatTabLaporan());
+        tab.addChangeListener(e -> {
+            if (tab.getSelectedIndex() == 0) {
+                muatProduk();
+            } else {
+                tampilkanLaporan();
+            }
+        });
         isi.add(tab, BorderLayout.CENTER);
         setContentPane(isi);
 
@@ -298,4 +316,132 @@ public class FrameAdmin extends JFrame {
         tombolAktif.setWarna(Tema.UTAMA);
     }
 
+    private JPanel buatTabLaporan() {
+        JPanel tabLaporan = new JPanel(new BorderLayout(0, 12));
+        tabLaporan.setBackground(Tema.LATAR);
+        tabLaporan.setBorder(BorderFactory.createEmptyBorder(12, 4, 4, 4));
+
+        JPanel atas = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        atas.setOpaque(false);
+        atas.add(Tema.label("Periode", Tema.TEBAL, Tema.TEKS));
+        fieldPeriode = Tema.field(10);
+        fieldPeriode.setText(hariIni());
+        atas.add(fieldPeriode);
+        TemaTombol tombolTampil = new TemaTombol("Tampilkan");
+        TemaTombol tombolHariIni = new TemaTombol("Hari Ini", Tema.NETRAL);
+        TemaTombol tombolBulanIni = new TemaTombol("Bulan Ini", Tema.NETRAL);
+        atas.add(tombolTampil);
+        atas.add(tombolHariIni);
+        atas.add(tombolBulanIni);
+        atas.add(Tema.label("  Format tttt-bb-hh (harian) atau tttt-bb (bulanan)", Tema.KECIL, Tema.TEKS_PUDAR));
+        tombolTampil.addActionListener(e -> tampilkanLaporan());
+        tombolHariIni.addActionListener(e -> {
+            fieldPeriode.setText(hariIni());
+            tampilkanLaporan();
+        });
+        tombolBulanIni.addActionListener(e -> {
+            fieldPeriode.setText(hariIni().substring(0, 7));
+            tampilkanLaporan();
+        });
+
+        JPanel ringkasan = new JPanel(new GridLayout(1, 3, 14, 0));
+        ringkasan.setOpaque(false);
+        labelTransaksi = Tema.label("0", Tema.JUDUL, Tema.TEKS);
+        labelPendapatan = Tema.label(Tema.rupiah(0), Tema.JUDUL, Tema.UTAMA);
+        labelTerlaris = Tema.label("-", Tema.JUDUL, Tema.TEKS);
+        ringkasan.add(kartuRingkasan("Transaksi lunas", labelTransaksi));
+        ringkasan.add(kartuRingkasan("Total pendapatan", labelPendapatan));
+        ringkasan.add(kartuRingkasan("Menu terlaris", labelTerlaris));
+
+        JPanel bagianAtas = new JPanel(new BorderLayout(0, 12));
+        bagianAtas.setOpaque(false);
+        bagianAtas.add(atas, BorderLayout.NORTH);
+        bagianAtas.add(ringkasan, BorderLayout.CENTER);
+        tabLaporan.add(bagianAtas, BorderLayout.NORTH);
+
+        modelRiwayat = new DefaultTableModel(
+                new String[] {"Kode", "Waktu", "Pesanan", "Total", "Pembayaran", "Status"}, 0);
+        JTable tabelRiwayat = new JTable(modelRiwayat);
+        Tema.gayaTabel(tabelRiwayat);
+        int[] lebarRiwayat = {55, 90, 180, 75, 140, 115};
+        for (int i = 0; i < lebarRiwayat.length; i++) {
+            tabelRiwayat.getColumnModel().getColumn(i).setPreferredWidth(lebarRiwayat[i]);
+        }
+        tabelRiwayat.getColumnModel().getColumn(4).setCellRenderer(Tema.rendererStatus());
+        tabelRiwayat.getColumnModel().getColumn(5).setCellRenderer(Tema.rendererStatus());
+
+        modelLaporan = new DefaultTableModel(new String[] {"Menu", "Terjual", "Pendapatan"}, 0);
+        JTable tabelLaporan = new JTable(modelLaporan);
+        Tema.gayaTabel(tabelLaporan);
+        tabelLaporan.getColumnModel().getColumn(0).setPreferredWidth(150);
+        tabelLaporan.getColumnModel().getColumn(1).setPreferredWidth(55);
+        tabelLaporan.getColumnModel().getColumn(2).setPreferredWidth(85);
+
+        TemaPanel kartuRiwayat = new TemaPanel(new BorderLayout(0, 10));
+        kartuRiwayat.add(Tema.label("Riwayat Transaksi", Tema.SUBJUDUL, Tema.TEKS), BorderLayout.NORTH);
+        kartuRiwayat.add(Tema.gulir(tabelRiwayat), BorderLayout.CENTER);
+
+        TemaPanel kartuLaporan = new TemaPanel(new BorderLayout(0, 10));
+        kartuLaporan.setPreferredSize(new Dimension(300, 0));
+        kartuLaporan.add(Tema.label("Penjualan per Menu", Tema.SUBJUDUL, Tema.TEKS), BorderLayout.NORTH);
+        kartuLaporan.add(Tema.gulir(tabelLaporan), BorderLayout.CENTER);
+
+        JPanel bawah = new JPanel(new BorderLayout(14, 0));
+        bawah.setOpaque(false);
+        bawah.add(kartuRiwayat, BorderLayout.CENTER);
+        bawah.add(kartuLaporan, BorderLayout.EAST);
+        tabLaporan.add(bawah, BorderLayout.CENTER);
+        return tabLaporan;
+    }
+
+    private JPanel kartuRingkasan(String judul, JLabel nilai) {
+        TemaPanel kartu = new TemaPanel(null);
+        kartu.setLayout(new BoxLayout(kartu, BoxLayout.Y_AXIS));
+        kartu.add(Tema.label(judul, Tema.BIASA, Tema.TEKS_PUDAR));
+        kartu.add(nilai);
+        return kartu;
+    }
+
+    private String hariIni() {
+        return new SimpleDateFormat("yyyy-MM-dd").format(new Date());
+    }
+
+    private void tampilkanLaporan() {
+        String periode = fieldPeriode.getText().trim();
+        if (!periode.matches("\\d{4}-\\d{2}") && !periode.matches("\\d{4}-\\d{2}-\\d{2}")) {
+            JOptionPane.showMessageDialog(this, "Periode harus berformat tttt-bb-hh (contoh 2026-12-15)\n"
+                    + "atau tttt-bb untuk satu bulan (contoh 2026-12).");
+            return;
+        }
+
+        try {
+            int[] ringkas = pesananDAO.ambilRingkasan(periode);
+            ArrayList<Pesanan> riwayat = pesananDAO.ambilRiwayat(periode);
+            ArrayList<Object[]> rincian = pesananDAO.ambilLaporanProduk(periode);
+
+            labelTransaksi.setText(String.valueOf(ringkas[0]));
+            labelPendapatan.setText(Tema.rupiah(ringkas[1]));
+            if (rincian.isEmpty()) {
+                labelTerlaris.setText("-");
+            } else {
+                labelTerlaris.setText((String) rincian.get(0)[0]);
+            }
+
+            SimpleDateFormat formatWaktu = new SimpleDateFormat("dd/MM HH:mm");
+            modelRiwayat.setRowCount(0);
+            for (Pesanan p : riwayat) {
+                modelRiwayat.addRow(new Object[] {
+                    p.getKode(), formatWaktu.format(p.getWaktu()), p.getRingkasan(),
+                    Tema.rupiah(p.getTotal()), p.getTeksPembayaran(), p.getTeksStatus()
+                });
+            }
+
+            modelLaporan.setRowCount(0);
+            for (Object[] baris : rincian) {
+                modelLaporan.addRow(new Object[] {baris[0], baris[1], Tema.rupiah((int) baris[2])});
+            }
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal memuat laporan: " + e.getMessage());
+        }
+    }
 }
