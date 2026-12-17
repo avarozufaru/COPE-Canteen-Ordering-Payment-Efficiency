@@ -1,55 +1,51 @@
 # COPE: Canteen Ordering & Payment Efficiency
 
-Sistem pemesanan dan antrean kantin Fakultas Teknik Universitas Mataram berbasis aplikasi desktop Java.
+Aplikasi desktop Java untuk pemesanan mandiri dan antrean Kantin Fakultas Teknik Universitas Mataram.
 
 Proyek Praktikum Pemrograman Berorientasi Objek, Program Studi Teknik Informatika, Universitas Mataram, 2026.
 
-> **Status:** tahap perancangan. Fitur dan struktur di bawah ini merupakan rencana dan akan diperbarui mengikuti pengerjaan.
-
 ## Latar Belakang
 
-Kantin Fakultas Teknik sudah menerima pembayaran QRIS, tetapi proses lainnya masih manual. Perubahan harga dan stok habis sering baru diketahui setelah mahasiswa mengantre, dan penjual harus mencocokkan bukti bayar dengan pesanan satu per satu. Pada jam istirahat, antrean menumpuk dan pesanan rawan salah catat.
+Pada jam istirahat, antrean di Kantin Fakultas Teknik menumpuk karena pemesanan, pembayaran, dan pencatatan pesanan masih dilakukan satu per satu secara langsung. COPE memindahkan pemesanan ke layar mandiri: pembeli memilih menu, membayar, lalu cukup menunggu kodenya muncul di papan antrean. Penjual menerima pesanan dalam urutan yang jelas, dan admin dapat melihat laporan penjualan kapan saja.
 
-COPE dirancang untuk menyatukan informasi menu, pemesanan, pembayaran, dan antrean dalam satu sistem.
-
-## Rencana Fitur
+## Fitur
 
 | Peran | Yang dapat dilakukan |
 |-------|----------------------|
-| Pembeli | Melihat menu dan stok, memesan, membayar, memantau status pesanan |
-| Penjual | Melihat antrean pesanan secara FIFO, mengubah status (Diterima, Diproses, Siap) |
-| Admin | Mengelola menu dan stok, melihat laporan penjualan harian |
+| Pembeli | Tanpa akun. Melihat menu dan stok, mengisi keranjang, membayar dengan QRIS atau Tunai (Cash), mendapatkan kode pesanan, memantau papan antrean |
+| Penjual | Memproses antrean pesanan secara FIFO, menerima pembayaran tunai, menandai pesanan siap dan sudah diambil, mengatur stok menu harian |
+| Admin | Menambah, mengubah, menonaktifkan, dan menghapus menu, melihat laporan penjualan harian dan bulanan |
 
-**Batasan:** pembayaran QRIS hanya disimulasikan dengan tombol konfirmasi dan tidak terhubung ke layanan pembayaran asli.
+Pembayaran QRIS memiliki batas waktu 3 menit dan pesanan baru tersimpan setelah pembeli menekan Sudah Bayar. Pesanan tunai harus dibayar ke penjual dalam 5 menit; jika tidak, pesanan dibatalkan otomatis dan stoknya dikembalikan.
 
-## Rencana Penerapan Konsep PBO
+Kode pesanan berformat `L-007`: huruf menunjukkan bulan (A = Januari sampai L = Desember) dan angka adalah nomor urut pada hari itu.
+
+## Penerapan Konsep PBO
 
 | Konsep | Penerapan |
 |--------|-----------|
 | Abstract class | `Pengguna`, `Produk` |
-| Inheritance | `Pembeli`, `Penjual`, `Admin` turunan `Pengguna`; `Makanan`, `Minuman` turunan `Produk` |
-| Interface | `Pembayaran` (QRIS dan Tunai), `Laporan` |
-| Polymorphism | Pembayaran dan `hitungHarga()` diproses melalui tipe induk atau interface |
-| GUI | Halaman login dan tiga dashboard dengan Java Swing |
-| Thread | Batas waktu bayar, pembaruan antrean, status, dan stok |
-| JDBC | Penyimpanan data di MySQL melalui kelas DAO |
-
-## Teknologi
-
-Java, Java Swing, JDBC, MySQL, MySQL Connector/J, dan Visual Studio Code.
-
-## Struktur Folder
-
-```
-.
-├── src/       kode sumber Java
-├── lib/       library (MySQL Connector/J)
-└── README.md
-```
+| Inheritance | `PenggunaPenjual` dan `PenggunaAdmin` turunan `Pengguna`; `ProdukMakanan`, `ProdukMinuman`, `ProdukGorengan` turunan `Produk`; `TemaTombol`, `TemaPanel`, `TemaKartuProduk`, `TemaQris` turunan komponen Swing |
+| Interface | `Pembayaran`, diimplementasikan oleh `PembayaranQris` dan `PembayaranTunai` |
+| Polymorphism | `pengguna.buatDashboard()` membuka dashboard sesuai peran; pesanan disimpan lewat tipe `Pembayaran` |
+| Encapsulation | Atribut `private` dengan getter pada kelas model |
+| GUI dan Event Handling | Java Swing, dialog `JOptionPane`, tema terpusat di kelas `Tema` |
+| Thread | `PesananRefresh` (pembaruan otomatis papan antrean dan antrean penjual), `PembayaranTimer` (hitung mundur pembayaran QRIS) |
+| JDBC | `Koneksi`, `PenggunaDAO`, `ProdukDAO`, `PesananDAO` dengan MySQL |
 
 ## Cara Menjalankan
 
-Panduan instalasi database dan menjalankan aplikasi akan dilengkapi setelah versi pertama siap.
+1. Pasang JDK, VS Code dengan Extension Pack for Java, dan MySQL (XAMPP atau Laragon).
+2. Nyalakan MySQL, lalu jalankan seluruh isi `database/cope_db.sql` di phpMyAdmin atau HeidiSQL.
+3. Jika MySQL memakai password, ubah `PASS` di `src/Koneksi.java`.
+4. Buka folder proyek di VS Code, buka `src/Main.java`, lalu tekan Run.
+
+Aplikasi langsung membuka layar pemesanan pembeli. Halaman masuk staf dibuka dengan mengklik tiga kali tulisan "Terima kasih sudah jajan di Kantin Teknik" di bagian bawah layar.
+
+| Username | Password | Peran |
+|----------|----------|-------|
+| penjual | 123 | Penjual |
+| admin | 123 | Admin |
 
 ## Tim Pengembang (Kelompok 3)
 
