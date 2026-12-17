@@ -22,6 +22,13 @@ public class FramePembeli extends JFrame {
     private JRadioButton pilihQris;
     private JRadioButton pilihTunai;
 
+    private DefaultListModel<String> modelDisiapkan;
+    private DefaultListModel<String> modelSiap;
+    private JLabel labelInfoAntrean;
+
+    private PesananRefresh refresh;
+    private FrameLogin frameLogin;
+
     public FramePembeli() {
         super("COPE - Kantin Teknik");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -38,16 +45,21 @@ public class FramePembeli extends JFrame {
         tab.setBorder(BorderFactory.createEmptyBorder(10, 10, 0, 10));
         tab.addTab("Menu", buatTabMenu());
         tab.addTab("Keranjang", buatTabKeranjang());
+        tab.addTab("Antrean", buatTabAntrean());
         tab.addChangeListener(e -> {
             if (tab.getSelectedIndex() == 0) {
                 muatMenu();
             }
         });
         isi.add(tab, BorderLayout.CENTER);
+        isi.add(buatFooter(), BorderLayout.SOUTH);
         setContentPane(isi);
 
         muatMenu();
         perbaruiKeranjang();
+
+        refresh = new PesananRefresh(() -> muatAntrean(), 3000);
+        refresh.start();
     }
 
     private JPanel buatTabMenu() {
@@ -417,4 +429,89 @@ public class FramePembeli extends JFrame {
         panel.add(komponen);
     }
 
+    private JPanel buatTabAntrean() {
+        JPanel tabAntrean = new JPanel(new BorderLayout(0, 10));
+        tabAntrean.setBackground(Tema.LATAR);
+        tabAntrean.setBorder(BorderFactory.createEmptyBorder(10, 4, 8, 4));
+
+        modelDisiapkan = new DefaultListModel<>();
+        modelSiap = new DefaultListModel<>();
+        JPanel kolom = new JPanel(new GridLayout(1, 2, 12, 0));
+        kolom.setOpaque(false);
+        kolom.add(buatKolomAntrean("Sedang Disiapkan", modelDisiapkan, Tema.INFO));
+        kolom.add(buatKolomAntrean("Siap Diambil", modelSiap, Tema.SUKSES));
+        tabAntrean.add(kolom, BorderLayout.CENTER);
+
+        labelInfoAntrean = Tema.label(" ", Tema.KECIL, Tema.TEKS_PUDAR);
+        tabAntrean.add(labelInfoAntrean, BorderLayout.SOUTH);
+        return tabAntrean;
+    }
+
+    private JPanel buatKolomAntrean(String judul, DefaultListModel<String> model, Color warna) {
+        TemaPanel kartu = new TemaPanel(new BorderLayout(0, 10));
+        JLabel labelJudul = Tema.label(judul, Tema.SUBJUDUL, warna);
+        labelJudul.setHorizontalAlignment(SwingConstants.CENTER);
+        kartu.add(labelJudul, BorderLayout.NORTH);
+
+        JList<String> daftar = new JList<>(model);
+        daftar.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        daftar.setForeground(warna);
+        daftar.setFixedCellHeight(46);
+        daftar.setFocusable(false);
+        daftar.setSelectionBackground(Tema.KARTU);
+        daftar.setSelectionForeground(warna);
+        DefaultListCellRenderer renderer = (DefaultListCellRenderer) daftar.getCellRenderer();
+        renderer.setHorizontalAlignment(SwingConstants.CENTER);
+
+        JScrollPane gulir = Tema.gulir(daftar);
+        gulir.setBorder(null);
+        kartu.add(gulir, BorderLayout.CENTER);
+        return kartu;
+    }
+
+    private void muatAntrean() {
+        try {
+            pesananDAO.batalkanKedaluwarsa();
+            ArrayList<Pesanan> daftar = pesananDAO.ambilPapanAntrean();
+            SwingUtilities.invokeLater(() -> tampilkanAntrean(daftar));
+        } catch (SQLException e) {
+            SwingUtilities.invokeLater(() -> labelInfoAntrean.setText("Gagal memuat antrean: " + e.getMessage()));
+        }
+    }
+
+    private void tampilkanAntrean(ArrayList<Pesanan> daftar) {
+        modelDisiapkan.clear();
+        modelSiap.clear();
+        for (Pesanan p : daftar) {
+            if (p.getStatusPesanan().equals("SIAP")) {
+                modelSiap.addElement(p.getKode());
+            } else {
+                modelDisiapkan.addElement(p.getKode());
+            }
+        }
+        labelInfoAntrean.setText("Diperbarui " + new SimpleDateFormat("HH:mm:ss").format(new Date()));
+    }
+
+    private JLabel buatFooter() {
+        JLabel footer = Tema.label("Terima kasih sudah jajan di Kantin Teknik", Tema.KECIL, Tema.TEKS_PUDAR);
+        footer.setHorizontalAlignment(SwingConstants.CENTER);
+        footer.setBorder(BorderFactory.createEmptyBorder(8, 0, 10, 0));
+        footer.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 3) {
+                    bukaLoginStaf();
+                }
+            }
+        });
+        return footer;
+    }
+
+    private void bukaLoginStaf() {
+        if (frameLogin == null || !frameLogin.isDisplayable()) {
+            frameLogin = new FrameLogin();
+        }
+        frameLogin.setVisible(true);
+        frameLogin.toFront();
+    }
 }
