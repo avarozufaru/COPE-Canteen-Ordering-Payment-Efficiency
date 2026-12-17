@@ -15,8 +15,7 @@ public class Pesanan {
     public Pesanan() {
     }
 
-    public Pesanan(int id, String kode, Timestamp waktu, int total, String metodeBayar,
-                   String statusBayar, String statusPesanan, String ringkasan) {
+    public Pesanan(int id, String kode, Timestamp waktu, int total, String metodeBayar, String statusBayar, String statusPesanan, String ringkasan) {
         this.id = id;
         this.kode = kode;
         this.waktu = waktu;

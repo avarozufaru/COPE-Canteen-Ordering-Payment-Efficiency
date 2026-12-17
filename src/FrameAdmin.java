@@ -40,8 +40,7 @@ public class FrameAdmin extends JFrame {
 
         JPanel isi = new JPanel(new BorderLayout());
         isi.setBackground(Tema.LATAR);
-        isi.add(Tema.header("Dashboard Admin", "Masuk sebagai " + admin.getUsername(), tombolKeluar),
-                BorderLayout.NORTH);
+        isi.add(Tema.header("Dashboard Admin", "Masuk sebagai " + admin.getUsername(), tombolKeluar), BorderLayout.NORTH);
 
         JTabbedPane tab = new JTabbedPane();
         tab.setFont(Tema.TEBAL);
@@ -57,7 +56,6 @@ public class FrameAdmin extends JFrame {
         });
         isi.add(tab, BorderLayout.CENTER);
         setContentPane(isi);
-
         muatProduk();
     }
 
@@ -409,8 +407,7 @@ public class FrameAdmin extends JFrame {
     private void tampilkanLaporan() {
         String periode = fieldPeriode.getText().trim();
         if (!periode.matches("\\d{4}-\\d{2}") && !periode.matches("\\d{4}-\\d{2}-\\d{2}")) {
-            JOptionPane.showMessageDialog(this, "Periode harus berformat tttt-bb-hh (contoh 2026-12-15)\n"
-                    + "atau tttt-bb untuk satu bulan (contoh 2026-12).");
+            JOptionPane.showMessageDialog(this, "Periode harus berformat tttt-bb-hh (contoh 2026-12-15)\n" + "atau tttt-bb untuk satu bulan (contoh 2026-12).");
             return;
         }
 

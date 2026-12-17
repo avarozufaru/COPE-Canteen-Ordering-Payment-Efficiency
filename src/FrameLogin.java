@@ -79,8 +79,7 @@ public class FrameLogin extends JFrame {
             dispose();
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this,
-                    "Tidak dapat terhubung ke database.\nPastikan MySQL sudah berjalan.\n\n" + ex.getMessage(),
-                    "Kesalahan Database", JOptionPane.ERROR_MESSAGE);
+                    "Tidak dapat terhubung ke database.\nPastikan MySQL sudah berjalan.\n\n" + ex.getMessage(), "Kesalahan Database", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

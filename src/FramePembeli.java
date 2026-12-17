@@ -321,8 +321,7 @@ public class FramePembeli extends JFrame {
     }
 
     private void batalkanQris(JDialog dialog, PembayaranTimer timer) {
-        int jawab = JOptionPane.showConfirmDialog(dialog, "Batalkan pembayaran? Pesanan tidak akan dibuat.",
-                "Batalkan Pembayaran", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        int jawab = JOptionPane.showConfirmDialog(dialog, "Batalkan pembayaran? Pesanan tidak akan dibuat.", "Batalkan Pembayaran", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (jawab == JOptionPane.YES_OPTION && dialog.isDisplayable()) {
             timer.hentikan();
             dialog.dispose();
@@ -378,18 +377,15 @@ public class FramePembeli extends JFrame {
         for (PesananItem item : pesanan.getDaftarItem()) {
             tambahTengah(isi, Tema.label(item.getNamaProduk() + " x" + item.getJumlah(), Tema.BIASA, Tema.TEKS));
         }
-        tambahTengah(isi, Tema.label("Total " + Tema.rupiah(pesanan.getTotal()) + " - "
-                + pembayaran.getNamaTampil(), Tema.TEBAL, Tema.TEKS));
+        tambahTengah(isi, Tema.label("Total " + Tema.rupiah(pesanan.getTotal()) + " - " + pembayaran.getNamaTampil(), Tema.TEBAL, Tema.TEKS));
         isi.add(Box.createVerticalStrut(14));
 
         String pesan;
         if (belumBayar) {
-            String jamBatas = new SimpleDateFormat("HH:mm")
-                    .format(new Date(System.currentTimeMillis() + pembayaran.getBatasMenit() * 60000L));
+            String jamBatas = new SimpleDateFormat("HH:mm").format(new Date(System.currentTimeMillis() + pembayaran.getBatasMenit() * 60000L));
             pesan = pembayaran.getPetunjuk() + "<br><br><b>Bayar sebelum pukul " + jamBatas + "</b>, lewat dari itu pesanan batal otomatis.";
         } else {
-            pesan = "Pesananmu sudah masuk antrean.<br>"
-                    + "Ambil saat kodemu muncul di kolom <b>Siap Diambil</b> pada tab Antrean.";
+            pesan = "Pesananmu sudah masuk antrean.<br>" + "Ambil saat kodemu muncul di kolom <b>Siap Diambil</b> pada tab Antrean.";
         }
         pesan = "<html><center>" + pesan + "</center></html>";
         JLabel labelPesan = Tema.label(pesan, Tema.BIASA, Tema.TEKS);

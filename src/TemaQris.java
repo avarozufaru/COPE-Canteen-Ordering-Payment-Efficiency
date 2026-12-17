@@ -55,4 +55,3 @@ public class TemaQris extends JPanel {
         g2.fillRect(x + 2 * m, y + 2 * m, 3 * m, 3 * m);
     }
 }
-
