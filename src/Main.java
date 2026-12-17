@@ -12,6 +12,6 @@ public class Main {
         UIManager.put("OptionPane.noButtonText", "Tidak");
         UIManager.put("OptionPane.cancelButtonText", "Batal");
 
-        SwingUtilities.invokeLater(() -> new FrameLogin().setVisible(true));
+        SwingUtilities.invokeLater(() -> new FramePembeli().setVisible(true));
     }
 }
