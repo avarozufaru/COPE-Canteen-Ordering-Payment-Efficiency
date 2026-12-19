@@ -9,7 +9,7 @@
 ![Database](https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB-4479A1?style=flat-square&logo=mysql&logoColor=white)
 ![JDBC](https://img.shields.io/badge/JDBC-MySQL%20Connector%2FJ%2026.10.0-C2571A?style=flat-square)
 ![Thread](https://img.shields.io/badge/Concurrency-Thread%20%2B%20invokeLater-5382A1?style=flat-square)
-![Arsitektur](https://img.shields.io/badge/Pola-Model%20%E2%80%93%20DAO%20%E2%80%93%20GUI-2E8B47?style=flat-square)
+![Arsitektur](https://img.shields.io/badge/Pola-Model%20%2F%20DAO%20%2F%20GUI-2E8B47?style=flat-square)
 
 [Latar Belakang](#1-latar-belakang-dan-tujuan) · [Fitur dan Peran](#2-peran-pengguna-fitur-utama-dan-use-case) · [Alur Pemesanan](#3-alur-pemesanan-pembayaran-dan-siklus-pesanan) · [Arsitektur dan PBO](#5-rancangan-kelas-dan-penerapan-konsep-pbo) · [Basis Data dan DAO](#6-rancangan-basis-data-jdbc-dan-pola-dao) · [Multithreading](#7-multithreading-dan-keamanan-edt) · [Cara Menjalankan](#9-panduan-instalasi-dan-cara-menjalankan) · [Galeri GUI](#11-galeri-antarmuka-gui) · [Tim Pengembang](#13-tim-pengembang)
 
@@ -22,15 +22,15 @@
   <tr>
     <td align="center" width="26%">
       <img src="screenshots/01-kios-menu.png" alt="Layar Kios Pemesanan Pembeli" height="320" /><br/>
-      <sub><b>Kios Pembeli</b> — Pilih menu &amp; stok langsung</sub>
+      <sub><b>Kios Pembeli</b><br/>Pilih menu dan cek stok langsung</sub>
     </td>
     <td align="center" width="37%">
       <img src="screenshots/09-penjual-antrean.png" alt="Dashboard Penjual Antrean FIFO" height="320" /><br/>
-      <sub><b>Dashboard Penjual</b> — Antrean FIFO &amp; verifikasi tunai</sub>
+      <sub><b>Dashboard Penjual</b><br/>Antrean FIFO dan verifikasi tunai</sub>
     </td>
     <td align="center" width="37%">
       <img src="screenshots/12-admin-laporan.png" alt="Dashboard Admin Laporan Penjualan" height="320" /><br/>
-      <sub><b>Dashboard Admin</b> — Ringkasan omzet &amp; laporan menu</sub>
+      <sub><b>Dashboard Admin</b><br/>Ringkasan omzet dan laporan menu</sub>
     </td>
   </tr>
 </table>
@@ -38,7 +38,7 @@
 
 **COPE (*Canteen Ordering & Payment Efficiency*)** adalah aplikasi desktop Java untuk memindahkan proses pemesanan, pembayaran, dan pemantauan antrean kantin ke layar mandiri (*self-order kiosk*). Pembeli tidak perlu membuat akun: cukup memilih menu yang masih tersedia, membayar melalui **QRIS** atau **Tunai (Cash)**, mencatat kode antrean (misalnya `L-001`), lalu memantau status pesanannya di papan antrean tanpa menumpuk di depan meja penjual.
 
-Di balik tampilannya, COPE menerapkan seluruh fondasi **Pemrograman Berorientasi Objek (PBO)** secara menyeluruh menggunakan **Java murni (`javax.swing`, `java.awt`, `java.sql`)** tanpa framework maupun GUI builder eksternal. Program memisahkan lapisan model (abstract class, pewarisan, interface, enkapsulasi), lapisan akses data (**JDBC + pola DAO** dengan transaksi `commit`/`rollback` untuk menjaga akurasi stok), lapisan **multithreading** (`PesananRefresh` untuk pembaruan otomatis antrean dan `PembayaranTimer` untuk hitung mundur QRIS yang aman terhadap *Event Dispatch Thread*), serta komponen UI kustom yang digambar langsung lewat `Graphics2D`.
+Di balik tampilannya, seluruh program ditulis dengan **Java murni (`javax.swing`, `java.awt`, `java.sql`)** tanpa framework maupun GUI builder. Lapisan model memakai abstract class, pewarisan, interface, dan enkapsulasi; data disimpan ke MySQL lewat **JDBC dan pola DAO** dengan transaksi `commit` dan `rollback` agar stok tetap akurat; pembaruan antrean serta hitung mundur QRIS berjalan di thread latar yang kembali ke *Event Dispatch Thread* (EDT) lewat `SwingUtilities.invokeLater`; dan beberapa komponen tampilan digambar langsung menggunakan `Graphics2D`.
 
 ---
 
@@ -64,7 +64,7 @@ Di balik tampilannya, COPE menerapkan seluruh fondasi **Pemrograman Berorientasi
 
 Pada jam istirahat perkuliahan, antrean di area kantin (studi kasus: Kantin Fakultas Teknik Universitas Mataram) sering menumpuk karena pemesanan lisan, konfirmasi ketersediaan stok, pembayaran, dan pemanggilan pesanan masih berlangsung satu per satu secara langsung di depan kasir. Penjual kesulitan menjaga urutan pesanan yang masuk lebih dulu, sementara pencatatan penjualan harian dan bulanan masih manual.
 
-**COPE** dirancang untuk menyelesaikan hambatan tersebut dengan memisahkan titik pemesanan, pemrosesan dapur, dan pengelolaan data secara terstruktur:
+COPE memisahkan pemesanan, penyiapan makanan, dan pencatatan ke tiga layar yang berbeda:
 
 | Aspek | Proses Konvensional | Dengan Sistem COPE |
 |---|---|---|
@@ -98,8 +98,8 @@ Sistem melayani tiga peran dengan hak akses dan jendela kerja masing-masing. Pem
 
 Setiap pesanan yang berhasil disimpan mendapatkan kode berformat **`[Huruf Bulan]-[Nomor Urut 3 Digit]`**, misalnya **`L-001`** atau **`C-014`**:
 
-- **Huruf bulan (`A`–`L`)**: Diambil dari fungsi MySQL `MONTH(CURDATE())`, di mana `A` = Januari, `B` = Februari, ..., hingga `L` = Desember (`(char) ('A' + bulan - 1)`).
-- **Nomor urut harian (`001`–`999`)**: Dihitung dari jumlah pesanan pada tanggal hari tersebut ditambah 1 (`WHERE DATE(waktu) = CURDATE()`), sehingga nomor urut otomatis dimulai ulang dari `001` setiap pergantian hari.
+- **Huruf bulan (`A` sampai `L`)**: Diambil dari fungsi MySQL `MONTH(CURDATE())`, di mana `A` = Januari, `B` = Februari, ..., hingga `L` = Desember (`(char) ('A' + bulan - 1)`).
+- **Nomor urut harian (`001` sampai `999`)**: Dihitung dari jumlah pesanan pada tanggal hari tersebut ditambah 1 (`WHERE DATE(waktu) = CURDATE()`), sehingga nomor urut dimulai ulang dari `001` setiap pergantian hari.
 
 ---
 
@@ -144,7 +144,7 @@ flowchart TD
 
 ### 3.3 Siklus Hidup Status Pesanan
 
-Di lapisan basis data dan dashboard penjual, perpindahan status dikunci ketat agar tidak ada langkah yang melompat atau pembayaran lunas yang terhapus:
+Di lapisan basis data dan dashboard penjual, perpindahan status dibatasi secara berurutan agar langkah tidak bisa melompat dan pesanan yang sudah lunas tidak bisa dibatalkan:
 
 ```mermaid
 stateDiagram-v2
@@ -283,12 +283,12 @@ flowchart LR
 
 ## 5. Rancangan Kelas dan Penerapan Konsep PBO
 
-Seluruh 25 kelas dirancang agar setiap pilar PBO bukan sekadar tempelan, melainkan benar-benar menyederhanakan logika aplikasi.
+Berikut pemetaan konsep PBO dan fitur Java yang dipakai di dalam 25 kelas COPE:
 
-| Konsep PBO / Java | Penerapan Nyata di COPE |
+| Konsep PBO / Java | Penerapan di COPE |
 |---|---|
 | **Abstraction** | `abstract class Pengguna` dan `abstract class Produk` mendefinisikan sifat umum serta memaksa setiap subclass menentukan perilakunya sendiri |
-| **Inheritance** | `PenggunaPenjual` & `PenggunaAdmin` mewarisi `Pengguna`; `ProdukMakanan`, `ProdukMinuman`, `ProdukGorengan` mewarisi `Produk`; `TemaTombol` (`JButton`), `TemaPanel` (`JPanel`), `TemaKartuProduk` (`TemaPanel` — pewarisan bertingkat), `TemaQris` (`JPanel`); `Frame*` (`JFrame`); `PesananRefresh` & `PembayaranTimer` (`Thread`) |
+| **Inheritance** | `PenggunaPenjual` dan `PenggunaAdmin` mewarisi `Pengguna`; `ProdukMakanan`, `ProdukMinuman`, `ProdukGorengan` mewarisi `Produk`; `TemaTombol` (`JButton`), `TemaPanel` (`JPanel`), `TemaKartuProduk` (turunan `TemaPanel`, pewarisan bertingkat), `TemaQris` (`JPanel`); `Frame*` (`JFrame`); `PesananRefresh` dan `PembayaranTimer` (`Thread`) |
 | **Interface** | `Pembayaran` sebagai kontrak bersama bagi `PembayaranQris` dan `PembayaranTunai` |
 | **Polymorphism** | `pengguna.buatDashboard()` membuka dashboard sesuai peran; `Produk.getSatuan()` menampilkan satuan berbeda per jenis produk; `PesananDAO.simpan(keranjang, pembayaran)` memproses metode apa pun lewat tipe `Pembayaran` |
 | **Encapsulation** | Seluruh atribut model bersifat `private`; perubahan isi keranjang hanya lewat method tervalidasi (`tambahItem`, `kurangiItem`, `hapusItem`, `kosongkan`) |
@@ -304,7 +304,7 @@ Seluruh 25 kelas dirancang agar setiap pilar PBO bukan sekadar tempelan, melaink
 
 ### 5.2 Abstraksi dan Pewarisan pada `Produk`
 
-`Produk` adalah kelas abstrak karena di kantin tidak ada produk "umum"—setiap item selalu termasuk Makanan, Minuman, atau Gorengan. Dua method abstrak (`getKategori()` dan `getSatuan()`) wajib diimplementasikan oleh turunannya. Khusus pada `ProdukMinuman`, satuan ditentukan secara cerdas berdasarkan nama produknya:
+`Produk` adalah kelas abstrak karena di kantin tidak ada produk "umum"; setiap menu pasti termasuk Makanan, Minuman, atau Gorengan. Dua method abstrak (`getKategori()` dan `getSatuan()`) wajib diimplementasikan oleh turunannya. Khusus pada `ProdukMinuman`, satuan dibedakan berdasarkan nama produknya:
 
 ```java
 // ProdukMinuman.java
@@ -328,11 +328,11 @@ public class ProdukMinuman extends Produk {
 }
 ```
 
-Hasilnya, `TemaKartuProduk` cukup menulis satu baris universal tanpa `if/else` kategori:
+Hasilnya, `TemaKartuProduk` cukup menulis satu baris tanpa percabangan `if/else` kategori:
 ```java
 Tema.label(Tema.rupiah(produk.getHarga()) + " / " + produk.getSatuan(), Tema.TEBAL, Tema.UTAMA)
 ```
-Otomatis **Nasi Campur** tampil `Rp10.000 / porsi`, **Es Teh** tampil `Rp4.000 / gelas`, **Air Mineral** tampil `Rp3.000 / botol`, dan **Pisang Coklat** tampil `Rp2.000 / biji`.
+Dengan begitu, **Nasi Campur** tampil `Rp10.000 / porsi`, **Es Teh** tampil `Rp4.000 / gelas`, **Air Mineral** tampil `Rp3.000 / botol`, dan **Pisang Coklat** tampil `Rp2.000 / biji`.
 
 ### 5.3 Polimorfisme pada Autentikasi (`Pengguna`) dan Pembayaran (`Pembayaran`)
 
@@ -476,7 +476,7 @@ public void simpan(Pesanan keranjang, Pembayaran pembayaran) throws SQLException
 
 ## 7. Multithreading dan Keamanan EDT
 
-Java Swing bersifat *single-threaded*: seluruh pembaruan komponen visual harus berjalan di **Event Dispatch Thread (EDT)**, sementara operasi jaringan/database atau jeda `Thread.sleep` tidak boleh menahan EDT agar antarmuka tidak membeku (*freeze*). COPE menggunakan dua kelas `Thread` khusus (keduanya berstatus *daemon* agar JVM otomatis bersih saat aplikasi utama ditutup):
+Java Swing bersifat *single-threaded*: semua pembaruan komponen visual harus berjalan di **Event Dispatch Thread (EDT)**, sementara akses database atau jeda `Thread.sleep` tidak boleh menahan EDT agar jendela tidak membeku. COPE memakai dua kelas `Thread` berstatus daemon (sehingga thread ikut berhenti ketika jendela utama ditutup):
 
 ```mermaid
 sequenceDiagram
@@ -565,9 +565,9 @@ FrameAdmin (1060×720) [BorderLayout]
             └── Tab "Laporan Penjualan" → Filter Periode + 3 Kartu Ringkasan (GridLayout 1×3) + Riwayat & Penjualan per Menu
 ```
 
-### 8.2 Sistem Desain Terpusat (`Tema`) dan Komponen Kustom (`Graphics2D`)
+### 8.2 Pengaturan Tema (`Tema`) dan Komponen Kustom (`Graphics2D`)
 
-Seluruh identitas visual dipusatkan di kelas `Tema.java` (warna aksen oranye hangat `#E8622C`, latar krem `#F7F4EF`, kartu putih, dan tipografi `Segoe UI`) disertai empat komponen Swing kustom:
+Warna, font, dan gaya komponen dipusatkan di kelas `Tema.java` (aksen oranye `#E8622C`, latar krem `#F7F4EF`, kartu putih, font `Segoe UI`) bersama empat kelas komponen turunan Swing:
 
 - **`TemaTombol` (`extends JButton`)**: Menggambar tombol bersudut membulat (`fillRoundRect(..., 14, 14)`) dengan antialiasing, efek *hover* lewat `MouseAdapter`, dan warna abu-abu otomatis saat tombol nonaktif.
 - **`TemaPanel` (`extends JPanel`) & `TemaKartuProduk` (`extends TemaPanel`)**: Panel kartu bersudut membulat (`radius = 18`) untuk menyusun kartu menu berisi nama, harga + satuan polimorfik, status stok (merah tebal jika "Habis" dengan spinner & tombol otomatis dinonaktifkan), `JSpinner`, dan tombol **Tambah**.
@@ -659,13 +659,13 @@ Aplikasi Java memerlukan *driver* JDBC (**MySQL Connector/J**) agar dapat berkom
 
 ### 9.5 Menjalankan Aplikasi
 
-#### Cara A — Melalui Visual Studio Code (Direkomendasikan)
+#### Melalui Visual Studio Code
 
 1. Buka folder `COPE-Canteen-Ordering-Payment-Efficiency` di Visual Studio Code.
 2. Pastikan ekstensi **Extension Pack for Java** sudah terpasang dan aktif.
 3. Buka berkas [`src/Main.java`](src/Main.java), lalu klik tombol **Run** di atas method `main` (atau tekan `F5`).
 
-#### Cara B — Melalui Terminal (Command Line)
+#### Melalui Terminal
 
 Pastikan Anda berada di dalam folder akar proyek (`COPE-Canteen-Ordering-Payment-Efficiency`), lalu jalankan sesuai sistem operasi:
 
@@ -717,7 +717,7 @@ java -cp "bin:lib/*" Main
 
 ## 10. Skenario Pengujian
 
-Tabel berikut merangkum skenario uji *end-to-end* yang mencakup seluruh fitur utama aplikasi dan berkesesuaian langsung dengan tangkapan layar pada [Bagian 11](#11-galeri-antarmuka-gui):
+Tabel berikut berisi skenario uji dari awal pemesanan sampai laporan admin. Kolom terakhir menunjuk tangkapan layar yang memperlihatkan hasilnya pada [Bagian 11](#11-galeri-antarmuka-gui):
 
 | # | Peran | Langkah Uji | Hasil yang Diharapkan | Bukti Layar |
 |---|---|---|---|---|
@@ -730,7 +730,7 @@ Tabel berikut merangkum skenario uji *end-to-end* yang mencakup seluruh fitur ut
 | 7 | Staf | Klik tiga kali teks footer bawah layar kios | Jendela **Masuk Staf** terbuka di tengah layar | `08` |
 | 8 | Penjual | Masuk sebagai `penjual` / `123` lalu periksa tab **Antrean Pesanan** | Lima pesanan aktif tampil urut FIFO lengkap dengan warna status pembayaran dan proses; ringkasan bawah mencatat jumlah pesanan aktif & tunai belum bayar | `09` |
 | 9 | Penjual | Buka tab **Stok Menu**, ubah stok atau klik **Tandai Habis** pada salah satu menu | Stok produk terbarui di MySQL; menu berstok 0 otomatis ditandai *Habis* dan tombol **Tambah** di layar pembeli dinonaktifkan | `10` |
-| 10 | Penjual | Uji pembatalan pesanan tunai `BELUM_BAYAR` (manual atau lewat 5 menit) | Status pesanan berubah `DIBATALKAN` dan stok produk terkait bertambah kembali ke jumlah semula | — |
+| 10 | Penjual | Uji pembatalan pesanan tunai `BELUM_BAYAR` (manual atau lewat 5 menit) | Status pesanan berubah `DIBATALKAN` dan stok produk terkait bertambah kembali ke jumlah semula | - |
 | 11 | Admin | Masuk sebagai `admin` / `123` dan buka tab **Kelola Menu** | Tabel menampilkan seluruh menu (aktif maupun nonaktif); form kanan mendukung tambah, ubah, nonaktifkan/aktifkan, dan proteksi hapus permanen bila menu sudah pernah dipesan | `11` |
 | 12 | Admin | Buka tab **Laporan Penjualan** dan pilih **Hari Ini** atau **Bulan Ini** | Kartu ringkasan menampilkan 4 transaksi lunas, total pendapatan Rp65.000 (`L-002` belum lunas tidak ikut dihitung), menu terlaris *Es Teh*, beserta tabel riwayat dan penjualan per menu | `12` |
 
@@ -827,13 +827,13 @@ Tabel berikut merangkum skenario uji *end-to-end* yang mencakup seluruh fitur ut
 
 <br/>
 
-**12. Dashboard Penjual — Tab Antrean Pesanan (FIFO)**
+#### 12. Dashboard Penjual: Tab Antrean Pesanan (FIFO)
 
-Menampilkan antrean aktif berurutan dari waktu terawal, lengkap dengan pewarnaan otomatis status pembayaran & proses oleh `Tema.rendererStatus()`, tombol alur kerja (*Proses*, *Siap Diambil*, *Sudah Diambil*, *Batalkan*), dan bilah ringkasan pembaruan otomatis.
+Menampilkan antrean aktif berurutan dari waktu terawal, lengkap dengan pewarnaan otomatis status pembayaran dan proses oleh `Tema.rendererStatus()`, tombol alur kerja (*Proses*, *Siap Diambil*, *Sudah Diambil*, *Batalkan*), dan bilah ringkasan pembaruan otomatis.
 
 ![Dashboard Penjual Tab Antrean Pesanan](screenshots/09-penjual-antrean.png)
 
-**13. Dashboard Penjual — Tab Stok Menu Hari Ini**
+#### 13. Dashboard Penjual: Tab Stok Menu Hari Ini
 
 Penjual dapat memperbarui sisa stok harian atau langsung menandai menu habis (`stok = 0`) tanpa mengganggu konfigurasi harga maupun master menu milik admin.
 
@@ -841,13 +841,13 @@ Penjual dapat memperbarui sisa stok harian atau langsung menandai menu habis (`s
 
 ### 11.5 Dashboard Admin
 
-**14. Dashboard Admin — Tab Kelola Menu**
+#### 14. Dashboard Admin: Tab Kelola Menu
 
 Panel kiri menampilkan seluruh menu beserta status *Aktif*/*Nonaktif*, sedangkan panel kanan menyediakan form tambah, ubah, nonaktifkan/aktifkan, dan hapus permanen bersyarat.
 
 ![Dashboard Admin Tab Kelola Menu](screenshots/11-admin-menu.png)
 
-**15. Dashboard Admin — Tab Laporan Penjualan**
+#### 15. Dashboard Admin: Tab Laporan Penjualan
 
 Filter cepat **Hari Ini** (`yyyy-MM-dd`) dan **Bulan Ini** (`yyyy-MM`) memuat 3 kartu ringkasan (transaksi lunas, total pendapatan, menu terlaris), tabel riwayat transaksi lengkap, serta rekap penjualan per menu yang diurutkan dari yang paling laris.
 
@@ -863,14 +863,14 @@ Filter cepat **Hari Ini** (`yyyy-MM-dd`) dan **Bulan Ini** (`yyyy-MM`) memuat 3 
 2. **Harga satuan direkam sebagai snapshot pada `detail_pesanan`.** Kolom `harga_satuan` menyimpan harga pada saat pesanan dibuat, sehingga perubahan harga oleh admin tidak mengubah angka laporan penjualan hari-hari sebelumnya.
 3. **Soft-delete (`aktif = 0`) untuk menu yang pernah dipesan.** Menu yang sudah terikat di `detail_pesanan` tidak boleh dihapus permanen agar *foreign key* dan riwayat transaksi tidak rusak; admin cukup menonaktifkannya.
 4. **Akses staf tersembunyi (*triple-click* footer).** Layar kios pembeli dirancang untuk dipakai di area publik kantin, sehingga menyembunyikan akses login staf mengurangi risiko pembeli menekan tombol login secara tidak sengaja.
-5. **Simulasi QRIS murni dengan `Graphics2D`.** `TemaQris` menghasilkan pola QR deterministik di memori tanpa ketergantungan pustaka pihak ketiga, menjaga proyek tetap ringan dan hanya membutuhkan satu berkas `.jar` (MySQL Connector/J).
-6. **Stabilitas tampilan saat auto-refresh.** Karena tabel antrean penjual diperbarui setiap 3 detik, `Tema.pilihUlang()` otomatis mengembalikan sorotan baris berdasarkan ID tersembunyi agar penjual tidak kehilangan baris yang sedang ingin diproses.
+5. **Simulasi QRIS murni dengan `Graphics2D`.** `TemaQris` menggambar pola QR deterministik di memori tanpa pustaka pihak ketiga, sehingga proyek hanya membutuhkan satu berkas `.jar`, yaitu MySQL Connector/J.
+6. **Baris terpilih tetap bertahan saat auto-refresh.** Karena tabel antrean penjual diperbarui setiap 3 detik, `Tema.pilihUlang()` mengembalikan sorotan baris berdasarkan ID tersembunyi agar penjual tidak kehilangan baris yang sedang ingin diproses.
 
 ### 12.2 Batasan yang Disadari
 
 - **Pembayaran QRIS bersifat simulasi.** Aplikasi tidak terhubung ke *payment gateway* eksternal (seperti Midtrans/Xendit), sehingga konfirmasi pembayaran QRIS bergantung pada tombol **Sudah Bayar** dan dialog konfirmasi.
 - **Koneksi database langsung tanpa *connection pool*.** Setiap pemanggilan DAO membuka koneksi baru melalui `DriverManager` dan menutupnya dengan *try-with-resources*. Untuk skala kios lokal satu kantin pendekatan ini memadai, namun untuk beban banyak terminal secara bersamaan dapat ditingkatkan dengan *connection pool* seperti HikariCP.
-- **Konfigurasi database dan autentikasi sederhana.** Kredensial koneksi ditulis di `Koneksi.java` dan kata sandi staf di tabel `pengguna` belum di-hash (misalnya dengan BCrypt/SHA-256 + salt). Pada lingkungan produksi, kredensial koneksi sebaiknya dipisah ke berkas konfigurasi eksternal dan kata sandi disimpan dalam bentuk hash.
+- **Konfigurasi database dan autentikasi sederhana.** Kredensial koneksi ditulis di `Koneksi.java` dan kata sandi staf di tabel `pengguna` belum di-hash (misalnya dengan BCrypt atau SHA-256 + salt). Untuk penggunaan di luar lingkungan belajar, kredensial sebaiknya dipisah ke berkas konfigurasi dan kata sandi disimpan dalam bentuk hash.
 - **Pembaruan antrean berbasis *polling* 3 detik.** Perubahan status dari penjual membutuhkan maksimal 3 detik untuk tampil di layar pembeli; mekanisme *push* (misalnya socket/WebSocket) belum diterapkan karena berada di luar lingkup proyek desktop JDBC lokal ini.
 - **Nomor urut kode pesanan menghitung seluruh baris hari itu.** Pesanan tunai yang dibatalkan tetap tercatat di tabel `pesanan`, sehingga kode pesanan baru terus maju (`L-001`, `L-002`, ...) dan tidak memakai ulang kode pesanan yang batal.
 
@@ -882,6 +882,6 @@ Proyek ini dikembangkan untuk Praktikum Pemrograman Berorientasi Objek (PBO), Pr
 
 | Nama | NIM | GitHub | Kontribusi Utama |
 |---|---|---|---|
-| **Jauda Avaro Zufaru** | `F1D02410059` | [`@avarozufaru`](https://github.com/avarozufaru) | Arsitektur & integrasi sistem, skema `cope_db.sql`, `Koneksi`, sistem `Tema` (`Tema`, `TemaTombol`, `TemaPanel`, `TemaKartuProduk`), modul `Pengguna` & `FrameLogin`, kontrak `Pembayaran` (`PembayaranQris`, `PembayaranTunai`), `Pesanan` & `PesananDAO`, `FramePembeli`, `Main`, serta dokumentasi |
-| **Imas Nazalia Rahmawati** | `F1D02410055` | [`@ImasNazalia05`](https://github.com/ImasNazalia05) | *Thread* pembaruan antrean otomatis (`PesananRefresh`), generator visual QRIS (`TemaQris`), serta dashboard penjual (`FramePenjual` — antrean FIFO dan manajemen stok harian) |
-| **Jasmine Aulia Santoso** | `F1D02410010` | [`@JasmineSantoso`](https://github.com/JasmineSantoso) | Hierarki model produk (`Produk`, `ProdukMakanan`, `ProdukMinuman`, `ProdukGorengan`) & `ProdukDAO`, *thread* hitung mundur pembayaran QRIS (`PembayaranTimer`), serta dashboard admin (`FrameAdmin` — kelola menu dan laporan penjualan) |
+| **Jauda Avaro Zufaru** | `F1D02410059` | [`@avarozufaru`](https://github.com/avarozufaru) | Arsitektur dan integrasi sistem, skema `cope_db.sql`, `Koneksi`, sistem `Tema` (`Tema`, `TemaTombol`, `TemaPanel`, `TemaKartuProduk`), modul `Pengguna` dan `FrameLogin`, kontrak `Pembayaran` (`PembayaranQris`, `PembayaranTunai`), `Pesanan` dan `PesananDAO`, `FramePembeli`, `Main`, serta dokumentasi |
+| **Imas Nazalia Rahmawati** | `F1D02410055` | [`@ImasNazalia05`](https://github.com/ImasNazalia05) | *Thread* pembaruan antrean otomatis (`PesananRefresh`), generator visual QRIS (`TemaQris`), serta dashboard penjual (`FramePenjual`: antrean FIFO dan manajemen stok harian) |
+| **Jasmine Aulia Santoso** | `F1D02410010` | [`@JasmineSantoso`](https://github.com/JasmineSantoso) | Hierarki model produk (`Produk`, `ProdukMakanan`, `ProdukMinuman`, `ProdukGorengan`) dan `ProdukDAO`, *thread* hitung mundur pembayaran QRIS (`PembayaranTimer`), serta dashboard admin (`FrameAdmin`: kelola menu dan laporan penjualan) |
