@@ -11,7 +11,7 @@
 ![Thread](https://img.shields.io/badge/Concurrency-Thread%20%2B%20invokeLater-5382A1?style=flat-square)
 ![Arsitektur](https://img.shields.io/badge/Pola-Model%20%E2%80%93%20DAO%20%E2%80%93%20GUI-2E8B47?style=flat-square)
 
-[Latar Belakang](#1-latar-belakang-dan-tujuan) · [Fitur dan Peran](#2-peran-pengguna-fitur-utama-dan-use-case) · [Alur Pemesanan](#3-alur-pemesanan-pembayaran-dan-siklus-pesanan) · [Arsitektur dan PBO](#5-rancangan-kelas-dan-penerapan-konsep-pbo) · [Basis Data dan DAO](#6-rancangan-basis-data-jdbc-dan-pola-dao) · [Multithreading](#7-multithreading-dan-keamanan-edt) · [Cara Menjalankan](#9-panduan-instalasi-dan-cara-menjalankan) · [Galeri GUI](#11-galeri-antarmuka-gui)
+[Latar Belakang](#1-latar-belakang-dan-tujuan) · [Fitur dan Peran](#2-peran-pengguna-fitur-utama-dan-use-case) · [Alur Pemesanan](#3-alur-pemesanan-pembayaran-dan-siklus-pesanan) · [Arsitektur dan PBO](#5-rancangan-kelas-dan-penerapan-konsep-pbo) · [Basis Data dan DAO](#6-rancangan-basis-data-jdbc-dan-pola-dao) · [Multithreading](#7-multithreading-dan-keamanan-edt) · [Cara Menjalankan](#9-panduan-instalasi-dan-cara-menjalankan) · [Galeri GUI](#11-galeri-antarmuka-gui) · [Tim Pengembang](#13-tim-pengembang)
 
 </div>
 
@@ -56,6 +56,7 @@ Di balik tampilannya, COPE menerapkan seluruh fondasi **Pemrograman Berorientasi
 10. [Skenario Pengujian](#10-skenario-pengujian)
 11. [Galeri Antarmuka (GUI)](#11-galeri-antarmuka-gui)
 12. [Catatan Perancangan dan Batasan](#12-catatan-perancangan-dan-batasan)
+13. [Tim Pengembang](#13-tim-pengembang)
 
 ---
 
@@ -872,3 +873,15 @@ Filter cepat **Hari Ini** (`yyyy-MM-dd`) dan **Bulan Ini** (`yyyy-MM`) memuat 3 
 - **Konfigurasi database dan autentikasi sederhana.** Kredensial koneksi ditulis di `Koneksi.java` dan kata sandi staf di tabel `pengguna` belum di-hash (misalnya dengan BCrypt/SHA-256 + salt). Pada lingkungan produksi, kredensial koneksi sebaiknya dipisah ke berkas konfigurasi eksternal dan kata sandi disimpan dalam bentuk hash.
 - **Pembaruan antrean berbasis *polling* 3 detik.** Perubahan status dari penjual membutuhkan maksimal 3 detik untuk tampil di layar pembeli; mekanisme *push* (misalnya socket/WebSocket) belum diterapkan karena berada di luar lingkup proyek desktop JDBC lokal ini.
 - **Nomor urut kode pesanan menghitung seluruh baris hari itu.** Pesanan tunai yang dibatalkan tetap tercatat di tabel `pesanan`, sehingga kode pesanan baru terus maju (`L-001`, `L-002`, ...) dan tidak memakai ulang kode pesanan yang batal.
+
+---
+
+## 13. Tim Pengembang
+
+Proyek ini dikembangkan untuk Praktikum Pemrograman Berorientasi Objek (PBO), Program Studi Teknik Informatika, Fakultas Teknik, Universitas Mataram (Kelompok 3).
+
+| Nama | NIM | GitHub | Kontribusi Utama |
+|---|---|---|---|
+| **Jauda Avaro Zufaru** | `F1D02410059` | [`@avarozufaru`](https://github.com/avarozufaru) | Arsitektur & integrasi sistem, skema `cope_db.sql`, `Koneksi`, sistem `Tema` (`Tema`, `TemaTombol`, `TemaPanel`, `TemaKartuProduk`), modul `Pengguna` & `FrameLogin`, kontrak `Pembayaran` (`PembayaranQris`, `PembayaranTunai`), `Pesanan` & `PesananDAO`, `FramePembeli`, `Main`, serta dokumentasi |
+| **Imas Nazalia Rahmawati** | `F1D02410055` | [`@ImasNazalia05`](https://github.com/ImasNazalia05) | *Thread* pembaruan antrean otomatis (`PesananRefresh`), generator visual QRIS (`TemaQris`), serta dashboard penjual (`FramePenjual` — antrean FIFO dan manajemen stok harian) |
+| **Jasmine Aulia Santoso** | `F1D02410010` | [`@JasmineSantoso`](https://github.com/JasmineSantoso) | Hierarki model produk (`Produk`, `ProdukMakanan`, `ProdukMinuman`, `ProdukGorengan`) & `ProdukDAO`, *thread* hitung mundur pembayaran QRIS (`PembayaranTimer`), serta dashboard admin (`FrameAdmin` — kelola menu dan laporan penjualan) |
